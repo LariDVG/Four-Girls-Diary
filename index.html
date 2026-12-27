@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diary">
+<title>💖A four girls Diary: Tea &amp; Thoughts 🫖✨</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f7f3ff;--card:#fff;--ink:#24124d;--a:#ffc4dd;--b:#c9c3ff;--p0:#ffd6e6;--p1:#ffe3c7;--p2:#d9e0ff;--p3:#e3f4cc}
+:root.bunt{--a:#ff4fa3;--b:#8c9cff;--p0:#ff8cc4;--p1:#ffb05c;--p2:#9db0ff;--p3:#d5f76a}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1036;--card:#2a1c52;--ink:#f6f1ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+input,select,button{font:inherit;font-size:16px;border-radius:24px;padding:10px 14px;border:2px solid var(--b);background:var(--card);color:var(--ink)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}input{flex:1;min-width:0}
+.c{background:var(--c);color:#24124d;border-radius:6px 22px 22px 22px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere}
+.c button{font-size:13px;padding:5px 9px;margin:6px 4px 0 0;border:0;background:#ffffffaa;color:#24124d}
+.c button.on,button.on{background:var(--a);color:#24124d;outline:2px solid #24124d}
+.c p{margin:6px 0 0;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{border:0;font-size:14px}
+.head{display:flex;justify-content:space-between;align-items:center}
+</style></head><body><main id="m">Lädt …</main><nav id="n"></nav>
+<script>
+const db=supabase.createClient('https://jvriaycdtxakqqhiittq.supabase.co','sb_publishable_2rQQWNbt0csFjNkdvVkY9g_wX-9XlRO');
+const C=['🪴 Entspannung','💪 Erfolg','💃 Aktivität','✨ Event','💕 Interaktion','🍓 Genuss','🍷 Vino mit den Girls'];
+const F=['Offiziell Profi im Nichtstun. Das Sofa vermisst dich schon.','Chefinnen-Energie! Autogramme erst nach dem Meeting.','Stillsitzen? Kennst du nur vom Hörensagen.','Wo du bist, ist Programm. Konfetti liegt bereit.','Du sammelst Umarmungen wie andere Treuepunkte.','Dein Glück geht durch den Magen, gern mit Nachschlag.','Dein Jahr in einem Wort: Prost. Die Korken kennen deinen Namen.'];
+const RE=[['🫶','Lieben wir'],['👌','Girls approved'],['💯','Feel you!'],['🥹','Proud moment']];
+const M=document.getElementById('m'),N=document.getElementById('n');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const date=s=>new Date(s+'T12:00');
+const add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>add(s,-((date(s).getDay()+6)%7));
+const nice=s=>date(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const monthName=s=>date(s+'-01').toLocaleDateString('de-DE',{month:'long'});
+let me,view='Heute',day=iso(new Date()),open='',D={members:[],entries:[],reactions:[],comments:[],picks:[]};
+async function all(t,order){let r=[];for(let i=0;;i+=1000){let q=db.from(t).select('*');order.forEach(o=>q=q.order(o));const{data,error}=await q.range(i,i+999);if(error)throw error;r=r.concat(data);if(data.length<1000)return r}}
+async function load(){try{const k={members:['email'],entries:['day','id'],reactions:['entry_id','email'],comments:['id'],picks:['email','period']};for(const t in k)D[t]=await all(t,k[t]);draw()}catch(e){M.textContent='Laden fehlgeschlagen: '+e.message}}
+const idx=e=>D.members.findIndex(x=>x.email.toLowerCase()==e);
+const who=e=>D.members[idx(e)]||{name:'?',emoji:'🙂'};
+const pick=p=>D.picks.find(x=>x.email==me&&x.period==p);
+const btn=(t,attr,on)=>`<button type="button" class="${on?'on':''}" ${attr}>${t}</button>`;
+function card(e,period,label){const u=who(e.email),mine=D.reactions.find(r=>r.entry_id==e.id&&r.email==me);
+const got=D.reactions.filter(r=>r.entry_id==e.id).map(r=>esc(r.emoji)+' '+esc(who(r.email).name)).join(' · ');
+return`<div class="c" style="--c:var(--p${Math.max(idx(e.email),0)%4})"><b>${esc(u.emoji)} ${esc(u.name)}, ${nice(e.day)}, ${C[e.category]}</b><div>${esc(e.text)}</div>${got?`<p>${got}</p>`:''}${D.comments.filter(c=>c.entry_id==e.id).map(c=>`<p>💬 ${esc(who(c.email).name)}: ${esc(c.text)}</p>`).join('')}
+${e.email!=me?RE.map(([x,l])=>btn(x+' '+l,`data-r="${x}" data-id="${e.id}"`,mine&&mine.emoji==x)).join(''):''}${btn('💬',`data-o="${e.id}"`)}${period?btn('⭐ '+label,`data-p="${period}" data-id="${e.id}"`,pick(period)?.entry_id==e.id):''}
+${open==e.id?`<form data-c="${e.id}"><input placeholder="Kommentar" required><button>Senden</button></form>`:''}</div>`}
+function chosen(period,label){const p=pick(period),e=p&&D.entries.find(x=>x.id==p.entry_id);if(!e)return'';return`<h3>⭐ ${label}</h3>${card(e)}<form data-n="${period}"><input placeholder="Ein kurzer Satz dazu" maxlength="140" value="${esc(p.note)}"><button>Speichern</button></form>`}
+function editor(){const e=D.entries.find(x=>x.email==me&&x.day==day);return`<form data-e="1"><input placeholder="Dein Highlight" maxlength="140" value="${esc(e?.text)}" required><select>${C.map((c,i)=>`<option value="${i}" ${e?.category==i?'selected':''}>${c}</option>`).join('')}</select><button>${e?'Ändern':'Eintragen'}</button></form>`}
+const count=list=>C.map((c,i)=>[c,list.filter(e=>e.category==i).length]).sort((a,b)=>b[1]-a[1]);
+const stats=list=>count(list).filter(x=>x[1]).map(x=>`<div>${x[0]} ${x[1]}×</div>`).join('')||'<p>Noch keine Einträge.</p>';
+const dayList=(p,l)=>D.entries.filter(e=>e.day==day).map(e=>card(e,p,l)).join('')||'<p>Noch nichts eingetragen.</p>';
+const head=t=>`<div class="head">${btn('‹','data-s="-1"')}<h2>${t}</h2>${btn('›','data-s="1"')}</div>`;
+function draw(){
+const y=day.slice(0,4),mo=day.slice(0,7),w=monday(day),mine=D.entries.filter(e=>e.email==me);
+let h=`<div class="head"><b>💖A four girls Diary: Tea &amp; Thoughts 🫖✨</b>${btn('🎨','data-t="1"')}</div>`;
+if(view=='Heute')h+=head(nice(day))+editor()+dayList()+`<form data-pw="1"><input type="password" placeholder="Neues Passwort" minlength="8" autocomplete="new-password" required><button>Ändern</button></form>`+btn('Abmelden','data-x="1"');
+if(view=='Woche'){const days=[0,1,2,3,4,5,6].map(i=>add(w,i));h+=head('Woche ab '+nice(w))+days.map(d=>btn(nice(d).split(',')[0],`data-d="${d}"`,d==day)).join('')+`<h3>${nice(day)}</h3>`+editor()+dayList('w'+w,'Highlight der Woche')+'<h3>Deine Woche</h3>'+stats(mine.filter(e=>days.includes(e.day)))}
+if(view=='Monat'){const L=new Date(+y,+day.slice(5,7),0).getDate(),weeks=[];for(let i=1;i<=L;i++){const d=mo+'-'+String(i).padStart(2,'0');if(date(d).getDay()==4)weeks.push(add(d,-3))}
+h+=head(monthName(mo)+' '+y)+Array.from({length:L},(_,i)=>{const d=mo+'-'+String(i+1).padStart(2,'0');return btn(i+1,`data-d="${d}"`,d==day)}).join('')+`<h3>${nice(day)}</h3>`+editor()+dayList()+'<h3>Highlights der Wochen</h3>'+weeks.map(x=>{const e=D.entries.find(z=>z.id==pick('w'+x)?.entry_id);return`<p>Woche ab ${nice(x)}</p>`+(e?card(e,'m'+mo,'Highlight des Monats'):'<p>Noch nicht gewählt.</p>')}).join('')+chosen('m'+mo,'Highlight des Monats')+'<h3>Dein Monat</h3>'+stats(mine.filter(e=>e.day.startsWith(mo)))}
+const months=Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
+if(view=='Jahr')h+=head(y)+months.map(x=>{const e=D.entries.find(z=>z.id==pick('m'+x)?.entry_id);return e?`<p>${monthName(x)}</p>`+card(e,'y'+y,'Highlight des Jahres'):''}).join('')+(months.some(x=>pick('m'+x))?'':'<p>Wähle zuerst in der Monatssicht Monats-Highlights.</p>')+chosen('y'+y,'Highlight des Jahres');
+if(view=='Wrap'){const year=D.entries.filter(e=>e.day.startsWith(y)),st=D.members.map(u=>{const l=year.filter(e=>e.email==u.email.toLowerCase());return{u,l}});const bee=[...st].sort((a,b)=>b.l.length-a.l.length)[0];
+h+=head('Wrap '+y)+(year.length?`<div class="c" style="--c:var(--a)">Fleißigste Journal-Biene 🐝<h2>${esc(bee.u.emoji)} ${esc(bee.u.name)}</h2>${bee.l.length} Einträge</div>`:'')+st.map((s,i)=>{const top=C.indexOf(count(s.l)[0][0]);return`<div class="c" style="--c:var(--p${i%4})"><b>${esc(s.u.emoji)} ${esc(s.u.name)}</b>${s.l.length?`<p><b>Thema: ${C[top]}</b><br>${F[top]}</p>`:''}${stats(s.l)}</div>`}).join('')+'<h3>Deine Sätze der Monate</h3>'+months.map(x=>pick('m'+x)?.note?`<p><b>${monthName(x)}:</b> ${esc(pick('m'+x).note)}</p>`:'').join('')}
+M.innerHTML=h;N.innerHTML=['Heute','Woche','Monat','Jahr','Wrap'].map(v=>btn(v,`data-v="${v}"`,v==view)).join('');
+}
+function login(msg=''){N.innerHTML='';M.innerHTML=`<h2>💖A four girls Diary: Tea &amp; Thoughts 🫖✨</h2><form data-l="1"><input type="email" placeholder="E-Mail" autocomplete="username" required><input type="password" placeholder="Passwort" autocomplete="current-password" required><button>Anmelden</button></form><p>${esc(msg)}</p>`}
+async function save(q){const{error}=await q;if(error)alert('Nicht gespeichert: '+error.message);else await load()}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.t){const on=document.documentElement.classList.toggle('bunt');try{localStorage.bunt=on?1:''}catch{}return}
+if(d.x){await db.auth.signOut();return location.reload()}
+if(d.r){const old=D.reactions.find(r=>r.entry_id==d.id&&r.email==me);return save(old?.emoji==d.r?db.from('reactions').delete().match({entry_id:d.id,email:me}):db.from('reactions').upsert({entry_id:d.id,email:me,emoji:d.r},{onConflict:'entry_id,email'}))}
+if(d.p)return save(db.from('picks').upsert({email:me,period:d.p,entry_id:d.id,note:pick(d.p)?.note||null},{onConflict:'email,period'}));
+if(d.v){view=d.v;day=iso(new Date());open='';scrollTo(0,0);return load()}
+if(d.d)day=d.d;else if(d.o)open=open==d.o?'':d.o;else if(d.s){const n=+d.s,x=date(day);if(view=='Heute')day=add(day,n);else if(view=='Woche')day=add(day,7*n);else{if(view=='Monat')x.setMonth(x.getMonth()+n,1);else x.setFullYear(x.getFullYear()+n,0,1);day=iso(x)}}else return;draw()});
+document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,d=f.dataset,v=f.querySelector('input').value.trim();
+if(d.l){const{error}=await db.auth.signInWithPassword({email:v,password:f.querySelectorAll('input')[1].value});return error?login('Anmeldung fehlgeschlagen: '+error.message):start()}
+if(d.pw){const{error}=await db.auth.updateUser({password:v});f.reset();return alert(error?error.message:'Passwort geändert.')}
+if(d.e)return save(db.from('entries').upsert({email:me,day,text:v,category:+f.querySelector('select').value},{onConflict:'email,day'}));
+if(d.c){open='';return save(db.from('comments').insert({entry_id:d.c,email:me,text:v}))}
+if(d.n)return save(db.from('picks').update({note:v}).match({email:me,period:d.n}))});
+async function start(){const{data}=await db.auth.getSession();if(!data.session)return login();me=data.session.user.email;await load()}
+try{if(localStorage.bunt)document.documentElement.classList.add('bunt')}catch{}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!/INPUT|SELECT/.test(document.activeElement.tagName))load()});
+start();
+</script></body></html>
